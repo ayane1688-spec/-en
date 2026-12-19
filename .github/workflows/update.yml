@@ -1,0 +1,76 @@
+name: Update data and deploy to GitHub Pages
+
+on:
+  schedule:
+    # 10分ごと（UTC）。GitHub Actionsのcronは混雑時に遅れることがあります
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 前回の data.json をキャッシュから復元（取得失敗チャンネルは前回データを残す）
+      - name: Restore previous data
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data.json
+            goods.json
+            goods-meta.json
+          key: site-data-${{ github.run_id }}
+          restore-keys: |
+            site-data-
+
+      - name: Fetch stream data
+        run: python3 scripts/fetch.py
+
+      # 約20時間以上経っていたらグッズを簡易最新化（それ以外はスキップ）
+      - name: Refresh goods (if stale)
+        run: python3 scripts/refresh_goods.py
+        continue-on-error: true
+
+      - name: Save data cache
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data.json
+            goods.json
+            goods-meta.json
+          key: site-data-${{ github.run_id }}
+
+      - name: Prepare site files
+        run: |
+          mkdir -p _site
+          cp index.html style.css app.js data.json goods.json channels.json _site/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
