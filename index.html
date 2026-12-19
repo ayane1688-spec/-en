@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NIJISANJI EN チェック</title>
+<meta name="description" content="NIJISANJI EN全メンバーのライブ中・待機枠・新着動画・カバー/新曲・コラボとグッズをまとめてチェック">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💗</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="header">
+  <div class="header-row">
+    <h1 class="title"><span class="heart">♥</span> NIJISANJI EN</h1>
+    <span id="liveCount" class="live-badge" hidden>LIVE 0</span>
+    <button id="refreshBtn" class="refresh-btn" type="button">⟳ 更新</button>
+  </div>
+  <div class="header-sub">
+    <span id="updatedAt">読み込み中…</span>
+    <span id="fetchNote" class="fetch-note"></span>
+  </div>
+</header>
+
+<main>
+  <!-- ライブページ -->
+  <section id="page-live" class="page">
+    <div class="search-row">
+      <input id="liveSearch" type="search" placeholder="🔍 メンバー名・タイトルで検索" autocomplete="off">
+    </div>
+    <nav class="tabs" id="liveTabs" aria-label="ライブの絞り込み">
+      <button type="button" data-tab="all" class="tab active">すべて</button>
+      <button type="button" data-tab="live" class="tab">ライブ中</button>
+      <button type="button" data-tab="new" class="tab">新着</button>
+      <button type="button" data-tab="cover" class="tab">カバー・新曲</button>
+      <button type="button" data-tab="collab" class="tab">コラボ</button>
+    </nav>
+    <div class="chips" id="waveChips" aria-label="ウェーブで絞り込み"></div>
+    <div class="chips">
+      <button type="button" id="oshiOnlyBtn" class="chip toggle">♡ 推しのみ</button>
+      <button type="button" id="shortsBtn" class="chip toggle active">ショート表示</button>
+    </div>
+    <div id="liveList" class="video-list"></div>
+    <p id="liveEmpty" class="empty" hidden>見つからなかったよ🥲</p>
+  </section>
+
+  <!-- グッズページ -->
+  <section id="page-goods" class="page" hidden>
+    <nav class="tabs" id="goodsTabs" aria-label="グッズの表示切り替え">
+      <button type="button" data-gtab="new" class="tab active">しんちゃく</button>
+      <button type="button" data-gtab="calendar" class="tab">発売日カレンダー</button>
+      <button type="button" data-gtab="member" class="tab">ひとべつ</button>
+    </nav>
+    <div class="search-row">
+      <input id="goodsSearch" type="search" placeholder="🔍 グッズ名・メンバー名で検索" autocomplete="off">
+    </div>
+    <div class="chips" id="goodsChips">
+      <button type="button" data-gfilter="all" class="chip active">すべて</button>
+      <button type="button" data-gfilter="official" class="chip">公式</button>
+      <button type="button" data-gfilter="collab" class="chip">コラボ</button>
+    </div>
+    <div class="store-toggle" role="group" aria-label="公式ストアの切り替え">
+      <span class="store-label">公式ストア</span>
+      <button type="button" id="storeJP" class="chip active">日本版</button>
+      <button type="button" id="storeGlobal" class="chip">海外版</button>
+    </div>
+
+    <div id="goodsNew">
+      <div id="goodsList" class="goods-grid"></div>
+      <p id="goodsEmpty" class="empty" hidden>見つからなかったよ🥲</p>
+    </div>
+
+    <div id="goodsCalendar" hidden>
+      <div class="cal-head">
+        <button type="button" id="calPrev" class="chip">‹</button>
+        <span id="calTitle"></span>
+        <button type="button" id="calNext" class="chip">›</button>
+      </div>
+      <div id="calGrid" class="cal-grid"></div>
+      <h2 class="section-title">これからの発売・締切</h2>
+      <div id="calUpcoming" class="cal-upcoming"></div>
+    </div>
+
+    <div id="goodsMember" hidden>
+      <div class="chips" id="memberWaveChips"></div>
+      <div id="memberList" class="member-list"></div>
+      <h2 class="section-title" id="memberGoodsTitle" hidden></h2>
+      <div id="memberGoods" class="goods-grid"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" aria-label="ページ切り替え">
+  <button type="button" id="navLive" class="nav-btn active"><span class="nav-icon">📺</span>ライブ</button>
+  <button type="button" id="navGoods" class="nav-btn"><span class="nav-icon">🛍️</span>グッズ</button>
+</nav>
+
+<footer class="footer">非公式ファンページです。配信・グッズ情報は各公式サイトでご確認ください。</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
