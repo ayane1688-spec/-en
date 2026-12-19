@@ -109,9 +109,24 @@ def parse_lockup(item):
             "badges": badges, "isShort": False, "duration": duration}
 
 
+def header_avatar(d):
+    """チャンネルヘッダーのアイコンURL（最大サイズ）を返す。無ければNone。"""
+    hdr = (d.get("header", {}).get("pageHeaderRenderer", {})
+             .get("content", {}).get("pageHeaderViewModel", {}))
+    srcs = (hdr.get("image", {}).get("decoratedAvatarViewModel", {})
+              .get("avatar", {}).get("avatarViewModel", {})
+              .get("image", {}).get("sources", []))
+    urls = [s["url"] for s in srcs if s.get("url")]
+    if not urls:
+        return None
+    # 表示用に少し大きめへ（googleusercontentのサイズ指定を差し替え）
+    return re.sub(r"=s\d+-", "=s176-", urls[-1])
+
+
 def browse_tab(channel_id, tab):
     d = innertube("browse", {"context": CONTEXT, "browseId": channel_id,
                              "params": TAB_PARAMS[tab]})
+    avatar = header_avatar(d)
     if tab == "shorts":
         out = []
         walk(d, "shortsLockupViewModel", out)
@@ -129,7 +144,7 @@ def browse_tab(channel_id, tab):
                           "thumbnail": srcs[0]["url"] if srcs else None,
                           "badges": [], "isShort": True, "status": "video",
                           "viewers": parse_count(views)})
-        return items
+        return items, avatar
     out = []
     walk(d, "lockupViewModel", out)
     items = [parse_lockup(i) for i in out if i.get("contentId")]
@@ -150,7 +165,7 @@ def browse_tab(channel_id, tab):
             v["status"] = "video"
             v["viewers"] = parse_count(v["flat"][0]) if v["flat"] else None
             v["publishedAt"] = approx_published(v["flat"])
-    return items
+    return items, avatar
 
 
 def player_details(video_id):
@@ -184,9 +199,10 @@ def rss(channel_id):
 
 def fetch_channel(ch, all_names):
     cid = ch["channelId"]
-    live_tab = browse_tab(cid, "live")
-    videos_tab = browse_tab(cid, "videos")
-    shorts_tab = browse_tab(cid, "shorts")
+    live_tab, avatar = browse_tab(cid, "live")
+    videos_tab, avatar2 = browse_tab(cid, "videos")
+    shorts_tab, avatar3 = browse_tab(cid, "shorts")
+    avatar = avatar or avatar2 or avatar3
     try:
         rss_map = rss(cid)
     except Exception:
@@ -251,7 +267,7 @@ def fetch_channel(ch, all_names):
     out.sort(key=sort_key)
     keep = [v for v in out if v["status"] in ("live", "upcoming")]
     rest = [v for v in out if v["status"] not in ("live", "upcoming")][:PER_CHANNEL_KEEP]
-    return keep + rest
+    return keep + rest, avatar
 
 
 def main():
@@ -260,26 +276,37 @@ def main():
         channels = channels.get("channels", [])
     prev_path = os.path.join(ROOT, "data.json")
     prev_by_channel = {}
+    prev_avatars = {}
     if os.path.exists(prev_path):
         try:
             prev = json.load(open(prev_path, encoding="utf-8"))
             for v in prev.get("videos", []):
                 prev_by_channel.setdefault(v.get("channelId"), []).append(v)
+            for c in prev.get("channels", []):
+                if c.get("avatar"):
+                    prev_avatars[c.get("channelId")] = c["avatar"]
         except Exception:
             pass
     all_names = [c["name"] for c in channels]
     videos, failed = [], []
+    avatars = dict(prev_avatars)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         futs = {ex.submit(fetch_channel, ch, all_names): ch for ch in channels}
         for fut in concurrent.futures.as_completed(futs):
             ch = futs[fut]
             try:
-                videos += fut.result()
+                ch_videos, avatar = fut.result()
+                videos += ch_videos
+                if avatar:
+                    avatars[ch["channelId"]] = avatar
                 print(f"OK {ch['name']}", file=sys.stderr)
             except Exception as e:
                 failed.append(ch["name"])
                 videos += prev_by_channel.get(ch["channelId"], [])
                 print(f"FAIL {ch['name']}: {e}", file=sys.stderr)
+    channels = [{**c, **({"avatar": avatars[c["channelId"]]}
+                          if avatars.get(c["channelId"]) else {})}
+                for c in channels]
     data = {"updatedAt": datetime.now(timezone.utc).isoformat(),
             "channels": channels, "videos": videos, "failedChannels": failed}
     with open(prev_path, "w", encoding="utf-8") as f:

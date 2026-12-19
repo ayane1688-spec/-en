@@ -19,7 +19,7 @@ const state = {
 let oshi = new Set(JSON.parse(localStorage.getItem("oshi") || "[]"));
 
 const WAVE_COLORS = {
-  "LazuLight": "#7ec8e3", "OBSYDIA": "#8a7fd8", "Ethyria": "#f2a7c3",
+  "LazuLight": "#4db8e8", "OBSYDIA": "#7b61e8", "Ethyria": "#f5a623",
   "Luxiem": "#e8b34b", "Noctyx": "#6f7fd8", "ILUNA": "#5fc9a7",
   "XSOLEIL": "#f28c5f", "Krisis": "#9a6fd8", "TTT": "#6fb8d8",
   "Denauth": "#d86f9a", "BY THE BEAT": "#5f8fd8", "Official": "#e8437f",
@@ -81,10 +81,20 @@ const fmtCount = (n) => Number(n).toLocaleString("ja-JP");
 function channelOf(v) { return DATA.channels.find((c) => c.channelId === v.channelId) || {}; }
 function firstName(name) { return String(name || "").split(/\s+/)[0]; }
 function avatarHTML(ch, cls = "") {
-  if (ch.avatar) return `<img class="avatar ${cls}" src="${esc(ch.avatar)}" alt="" loading="lazy">`;
   const initial = esc(firstName(ch.name).charAt(0) || "?");
+  if (ch.avatar) return `<img class="avatar ${cls}" src="${esc(ch.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-initial="${initial}" data-wave="${esc(ch.wave || "")}">`;
   return `<span class="avatar avatar-initial ${cls}" style="background:${waveColor(ch.wave)}" aria-hidden="true">${initial}</span>`;
 }
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!img.classList || !img.classList.contains("avatar") || img.tagName !== "IMG") return;
+  const span = document.createElement("span");
+  span.className = img.className + " avatar-initial";
+  span.style.background = waveColor(img.dataset.wave);
+  span.setAttribute("aria-hidden", "true");
+  span.textContent = img.dataset.initial || "?";
+  img.replaceWith(span);
+}, true);
 function wavesInOrder() {
   const seen = [];
   for (const c of DATA.channels) if (c.wave && !seen.includes(c.wave)) seen.push(c.wave);
@@ -110,7 +120,7 @@ function renderHeader() {
   } else {
     const failed = DATA.failedChannels && DATA.failedChannels.length;
     $("#updatedAt").textContent = DATA.updatedAt
-      ? `${failed ? "一部取得できませんでした・" : ""}最終更新 ${fmtUpdated(DATA.updatedAt)}` : "";
+      ? `${failed ? "一部取得できませんでした・" : ""}${fmtUpdated(DATA.updatedAt)}に更新` : "";
   }
 }
 
@@ -133,7 +143,7 @@ ${live? `<span class="member-live-badge">LIVE</span>`: ""}
 function songKinds(v) {
 const t = v.title || "";
 const cover = /cover|歌ってみた/i.test(t);
-const original = /original song|オリジナル曲|music video|official mv||\bmv\b|new song|debut song/i.test(t);
+const original = /original song|オリジナル曲|music video|official mv|\bmv\b|new song|debut song/i.test(t);
 if (cover || original) return { cover, original};
 return v.isCover? { cover: true, original: false}: { cover: false, original: false};
 }
@@ -226,7 +236,7 @@ if (state.tab === "all") {
 const live = list.filter((v) => v.status === "live");
 const upcoming = list.filter((v) => v.status === "upcoming");
 const rest = list.filter((v) => v.status!== "live" && v.status!== "upcoming");
-html += `<h2 class="section-title">今ライブ中 ${live.length}人</h2>`;
+html += `<h2 class="section-title"><span class="section-dot"></span>今ライブ中 <span class="section-count">${live.length}人</span></h2>`;
 html += live.length? live.map(videoCard).join("")
 : `<p class="empty">いま配信中のメンバーはいないよ。待機枠をチェックしてね</p>`;
 if (upcoming.length) html += `<h2 class="section-title">まもなく／予定</h2>` + upcoming.map(videoCard).join("");
@@ -235,7 +245,7 @@ html += `<h2 class="section-title">新着</h2>` + rest.slice(0, state.liveShown)
 html += moreButtonHTML(rest.length - state.liveShown, "liveMoreBtn");
 }
 } else if (state.tab === "live") {
-html += `<h2 class="section-title">今ライブ中 ${list.length}人</h2>`;
+html += `<h2 class="section-title"><span class="section-dot"></span>今ライブ中 <span class="section-count">${list.length}人</span></h2>`;
 html += list.length? list.map(videoCard).join("")
 : `<p class="empty">いま配信中のメンバーはいないよ。待機枠をチェックしてね</p>`;
 } else {
@@ -283,7 +293,7 @@ function goodsCard(g) {
   }
   return `<div class="goods-card">
     <div class="goods-image">
-      ${g.image ? `<img src="${esc(g.image)}" alt="" loading="lazy">` : `<span class="no-image">画像なし</span>`}
+      ${g.image ? `<img src="${esc(g.image)}" alt="" loading="lazy">` : `<span class="no-image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6L5 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>画像なし</span>`}
       <span class="goods-badge ${g.isCollab ? "collab" : "official"}">${g.isCollab ? "コラボ" : "公式"}</span>
     </div>
     <div class="goods-title">${esc(g.title)}</div>
@@ -334,7 +344,7 @@ function renderGoodsChrome() {
 function renderGoods() {
   renderGoodsChrome();
   const list = filteredGoods();
-  $("#goodsNewTitle").textContent = `しんちゃく ${list.length}件`;
+  $("#goodsNewTitle").innerHTML = `しんちゃく <span class="section-count">${list.length}件</span>`;
   $("#goodsList").innerHTML = list.length
     ? list.slice(0, state.goodsShown).map(goodsCard).join("")
     : `<p class="empty goods-empty">条件に合うグッズがないよ</p>`;
@@ -411,7 +421,7 @@ function renderMembers() {
   const members = DATA.channels.filter((c) => c.wave !== "Official"
     && (state.memberWave === "all" || c.wave === state.memberWave)
     && (!q || c.name.toLowerCase().includes(q)));
-  $("#memberPickTitle").textContent = `メンバーを選んでね ${members.length}人`;
+  $("#memberPickTitle").innerHTML = `メンバーを選んでね <span class="section-count">${members.length}人</span>`;
   $("#memberList").innerHTML = members.map((c) =>
     `<button type="button" class="member-card${state.member === c.name ? " active" : ""}" data-member="${esc(c.name)}">
       ${avatarHTML(c, "avatar-lg")}
