@@ -55,3 +55,4 @@ python3 -m http.server 8000       # http://localhost:8000 を開く
 - 個人データは含みません（推し登録は閲覧者のブラウザ内にのみ保存されます）。
 
 公開リンク: https://ayane1688-spec.github.io/-en/
+
