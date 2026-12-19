@@ -100,11 +100,13 @@ def parse_lockup(item):
         for b in ov.get("thumbnailBottomOverlayViewModel", {}).get("badges", []):
             bv = b.get("thumbnailBadgeViewModel", {})
             badges.append({"text": bv.get("text"), "style": bv.get("badgeStyle")})
+    duration = next((b["text"] for b in badges
+                     if b.get("text") and re.fullmatch(r"\d+:\d{2}(:\d{2})?", b["text"])), None)
     return {"videoId": item.get("contentId"),
             "title": lm.get("title", {}).get("content") or "",
             "flat": [t for t in flat if t],
             "thumbnail": srcs[-1]["url"] if srcs else None,
-            "badges": badges, "isShort": False}
+            "badges": badges, "isShort": False, "duration": duration}
 
 
 def browse_tab(channel_id, tab):

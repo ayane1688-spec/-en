@@ -35,7 +35,8 @@ def main():
         if age_h < MIN_INTERVAL_HOURS:
             print(f"goods: last update {age_h:.1f}h ago (<{MIN_INTERVAL_HOURS}h), skip")
             return
-    goods = json.load(open(GOODS, encoding="utf-8"))
+    raw = json.load(open(GOODS, encoding="utf-8"))
+    goods = raw.get("goods", []) if isinstance(raw, dict) else raw
     today = date.today().isoformat()
     before = len(goods)
     goods = [g for g in goods if not (g.get("deadline") and g["deadline"] < today)]
@@ -57,8 +58,10 @@ def main():
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         goods = list(ex.map(refresh_image, goods))
-    json.dump(goods, open(GOODS, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    json.dump({"updatedAt": datetime.now(timezone.utc).isoformat()},
+    updated_at = datetime.now(timezone.utc).isoformat()
+    json.dump({"updatedAt": updated_at, "goods": goods},
+              open(GOODS, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    json.dump({"updatedAt": updated_at},
               open(META, "w", encoding="utf-8"), indent=2)
     print(f"goods: {before} -> {len(goods)} items, refreshed")
 
