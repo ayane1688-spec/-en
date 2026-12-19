@@ -553,7 +553,7 @@ async function load() {
     const bust = `?t=${Date.now()}`;
     // Cloudflare Pages版は、10分ごとに更新されるGitHub Pages側のデータを直接読む
     // （Cloudflare側を毎回再ビルドすると無料枠500回/月を数日で使い切るため）
-    const base = location.hostname.endsWith(".pages.dev")
+    const base = (location.hostname.endsWith(".pages.dev") || location.hostname.endsWith(".workers.dev"))
       ? "https://ayane1688-spec.github.io/-en/"
       : "";
     const [d, g, meta] = await Promise.all([
