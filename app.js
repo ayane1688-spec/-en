@@ -551,10 +551,15 @@ $("#goodsRefreshBtn").addEventListener("click", () => load());
 async function load() {
   try {
     const bust = `?t=${Date.now()}`;
+    // Cloudflare Pages版は、10分ごとに更新されるGitHub Pages側のデータを直接読む
+    // （Cloudflare側を毎回再ビルドすると無料枠500回/月を数日で使い切るため）
+    const base = location.hostname.endsWith(".pages.dev")
+      ? "https://ayane1688-spec.github.io/-en/"
+      : "";
     const [d, g, meta] = await Promise.all([
-      fetch("data.json" + bust).then((r) => r.json()),
-      fetch("goods.json" + bust).then((r) => r.json()).catch(() => []),
-      fetch("goods-meta.json" + bust).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(base + "data.json" + bust).then((r) => r.json()),
+      fetch(base + "goods.json" + bust).then((r) => r.json()).catch(() => []),
+      fetch(base + "goods-meta.json" + bust).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     DATA = d;
     GOODS = Array.isArray(g) ? g : (g.goods || []);
