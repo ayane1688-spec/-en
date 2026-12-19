@@ -114,7 +114,6 @@ function renderHeader() {
   navBadge.hidden = liveTotal === 0;
   navBadge.textContent = liveTotal;
   $("#tabLive").textContent = `ライブ中 (${liveTotal})`;
-  $("#refreshBtn").hidden = state.page !== "live";
   if (state.page === "goods") {
     $("#updatedAt").textContent = GOODS_UPDATED_AT ? `${fmtMDHM(GOODS_UPDATED_AT)} 更新` : "";
   } else {
@@ -545,7 +544,6 @@ $("#memberList").addEventListener("click", (e) => {
   state.member = state.member === b.dataset.member ? null : b.dataset.member;
   renderMembers();
 });
-$("#refreshBtn").addEventListener("click", () => load());
 $("#goodsRefreshBtn").addEventListener("click", () => load());
 
 async function load() {
