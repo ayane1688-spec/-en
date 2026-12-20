@@ -571,4 +571,4 @@ async function load() {
 }
 if (location.hash === "#goods") showPage("goods");
 load();
-setInterval(() => load(), 5 * 60 * 1000);
+setInterval(() => load(), 60 * 1000);
