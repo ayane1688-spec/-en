@@ -3,7 +3,7 @@ name: Update data and deploy to GitHub Pages
 on:
   schedule:
     # 10分ごと（UTC）。GitHub Actionsのcronは混雑時に遅れることがあります
-    - cron: "*/10 * * * *"
+    - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *" 
   workflow_dispatch: {}
   push:
     branches: [main]
